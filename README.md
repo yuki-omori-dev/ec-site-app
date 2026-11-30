@@ -19,19 +19,11 @@ Javaのバックエンド開発スキルに加え、フロントエンドとのA
 
 ## システムアーキテクチャ図
 
-```mermaid
-graph LR
-    User((ユーザー / ブラウザ)) -->|HTTP / JSON| Frontend[フロントエンド<br>JavaScript / HTML / CSS]
-    Frontend -->|REST API<br>http://localhost:8080| Backend[バックエンド APIサーバー<br>Java / Spring Boot]
-    Backend -->|Spring Data JPA<br>Hibernate| DB[(データベース<br>PostgreSQL)]
+![システムアーキテクチャ図](./docs/architecture.png)
 
-    subgraph Backend 内部構造（3層アーキテクチャ）
-        Controller[Controller層<br>リクエスト受付・JSON返却] --> Service[Service層<br>ビジネスロジック・トランザクション]
-        Service --> Repository[Repository層<br>DB操作インターフェース]
-    end
-```
+## ER図（データベース設計）
 
-
+![ER図](./docs/er-diagram.png)
 
 ## 実装した機能一覧、工夫した点
 
