@@ -17,9 +17,20 @@ Javaのバックエンド開発スキルに加え、フロントエンドとのA
 - JavaScript/React:コンポーネント指向による再利用性の高いUI構築と、非同期通信(SPA)による快適な操作性を実現するため。 
 - PostgreSQL:ECサイトに不可欠な整合性・トランザクション管理を確実に行うため。
 
-## システムアーキテクチャ図・ER図
+## システムアーキテクチャ図
 
-(Mermaid記法で製図する)
+```mermaid
+graph LR
+    User((ユーザー / ブラウザ)) -->|HTTP / JSON| Frontend[フロントエンド<br>JavaScript / HTML / CSS]
+    Frontend -->|REST API<br>http://localhost:8080| Backend[バックエンド APIサーバー<br>Java / Spring Boot]
+    Backend -->|Spring Data JPA<br>Hibernate| DB[(データベース<br>PostgreSQL)]
+
+    subgraph Backend 内部構造（3層アーキテクチャ）
+        Controller[Controller層<br>リクエスト受付・JSON返却] --> Service[Service層<br>ビジネスロジック・トランザクション]
+        Service --> Repository[Repository層<br>DB操作インターフェース]
+    end
+```
+
 
 ## 実装した機能一覧、工夫した点
 
