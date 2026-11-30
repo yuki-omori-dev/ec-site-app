@@ -23,7 +23,7 @@ Javaのバックエンド開発スキルに加え、フロントエンドとのA
 
 ## ER図（データベース設計）
 
-![ER図](./docs/er-diagram.png)
+![ER図](./docs/diagram.png)
 
 ## 実装した機能一覧、工夫した点
 
