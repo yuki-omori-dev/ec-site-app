@@ -1,9 +1,28 @@
-### ユーザーを新規登録するテスト
-POST http://localhost:8080/api/users
+### 1. カートに商品を追加する（ユーザーID:1 が 商品ID:1 を 2個追加）
+POST http://localhost:8080/api/cart
 Content-Type: application/json
 
 {
-  "name": "佐藤　拓郎",
-  "email": "takro@example.com",
-  "password": "password123"
+  "userId": 1,
+  "productId": 1,
+  "quantity": 2
 }
+
+### 2. もう一度同じ商品を追加すると、数量が「2 + 2 = 4」に合算されることを確認！
+POST http://localhost:8080/api/cart
+Content-Type: application/json
+
+{
+  "userId": 1,
+  "productId": 1,
+  "quantity": 2
+}
+
+### 3. ユーザーID:1 のカート一覧を取得する
+GET http://localhost:8080/api/cart/user/1
+
+### 4. カート明細ID:1 の数量を 1個 に変更する
+PUT http://localhost:8080/api/cart/1?quantity=1
+
+### 5. カート明細ID:1 を削除する
+DELETE http://localhost:8080/api/cart/1
