@@ -18,6 +18,16 @@ Content-Type: application/json
   "quantity": 2
 }
 
+### 1. カートに商品を追加する（ユーザーID:1 が 商品ID:2 を 2個追加）
+POST http://localhost:8080/api/cart
+Content-Type: application/json
+
+{
+  "userId": 1,
+  "productId": 2,
+  "quantity": 2
+}
+
 ### 3. ユーザーID:1 のカート一覧を取得する
 GET http://localhost:8080/api/cart/user/1
 
@@ -26,3 +36,20 @@ PUT http://localhost:8080/api/cart/1?quantity=1
 
 ### 5. カート明細ID:1 を削除する
 DELETE http://localhost:8080/api/cart/1
+
+### 注文前：ユーザー1のカートを確認する
+GET http://localhost:8080/api/cart/user/1
+
+### ユーザー1のカートを注文する
+POST http://localhost:8080/api/orders?userId=1
+
+### 注文後：ユーザー1のカートが空になったか確認する
+GET http://localhost:8080/api/cart/user/1
+
+### 注文詳細を取得する
+# orderId は注文作成時のレスポンスに表示された値に変更する
+GET http://localhost:8080/api/orders/2?userId=1
+
+### カートが空の状態でもう一度注文する
+# エラーになることを確認する
+POST http://localhost:8080/api/orders?userId=1
