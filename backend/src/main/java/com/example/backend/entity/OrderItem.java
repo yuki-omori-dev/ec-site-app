@@ -22,6 +22,9 @@ public class OrderItem {
     @Column(nullable = false)
     private Integer priceAtPurchase; //購入時の価格を保存するためのフィールド
 
+    @Column(nullable = false)
+    private String productNameAtPurchase; //購入時の製品名を保存するためのフィールド
+
     @Column(nullable=false)
     private Integer quantity;
 }
