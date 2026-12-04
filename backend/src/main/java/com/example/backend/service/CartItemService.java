@@ -22,10 +22,11 @@ public class CartItemService {
     private final UserRepository userRepository;
     private final ProductRepository productRepository;
 
-    // 1. 特定ユーザーのカート一覧を取得する
+    // 1. 特定ユーザーのカート一覧を取得する (昇順にソート)
     @Transactional(readOnly = true)
-    public List<CartItem> getCartItemsByUserId(Long userId) {
-        return cartItemRepository.findByUserId(userId);
+    public List<CartItem> getCartItemsByUserId(Long userId)
+    {
+        return cartItemRepository.findByUserIdOrderByIdAsc(userId);
     }
 
     // 2. カートに商品を追加する（既に入っていれば数量を足し算する）
