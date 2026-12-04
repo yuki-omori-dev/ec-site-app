@@ -10,6 +10,7 @@ function App() {
   const [cartLoading, setCartLoading] = useState(true)
   const [cartError, setCartError] = useState('')
   const [cartVersion, setCartVersion] = useState(0)
+  const [cartUpdating, setCartUpdating] = useState(false)
 
   useEffect(() => {
     async function loadProducts() {
@@ -68,6 +69,7 @@ function App() {
   }, [userId, cartVersion])
 
   async function addToCart(productId) {
+    setCartUpdating(true)
     setCartMessage('カートに追加しています...')
 
     try {
@@ -92,6 +94,55 @@ function App() {
       setCartVersion((version) => version + 1)
     } catch (err) {
       setCartMessage(err.message)
+    } finally{
+      setCartUpdating(false)
+    }
+  }
+
+  async function updateQuantity(cartItemId, quantity) {
+    setCartUpdating(true)
+    setCartMessage('数量を変更しています...')
+
+    try {
+      const response = await fetch(
+          `/api/cart/${cartItemId}?quantity=${quantity}`,
+          { method: 'PUT' },
+      )
+
+      if (!response.ok) {
+        throw new Error(`数量を変更できませんでした (${response.status})`)
+      }
+
+      setCartMessage('数量を変更しました')
+      setCartLoading(true)
+      setCartVersion((version) => version + 1)
+    } catch (err) {
+      setCartMessage(err.message)
+    } finally {
+      setCartUpdating(false)
+    }
+  }
+
+  async function removeCartItem(cartItemId) {
+    setCartUpdating(true)
+    setCartMessage('商品を削除しています...')
+
+    try {
+      const response = await fetch(`/api/cart/${cartItemId}`, {
+        method: 'DELETE',
+      })
+
+      if (!response.ok) {
+        throw new Error(`商品を削除できませんでした (${response.status})`)
+      }
+
+      setCartMessage('商品をカートから削除しました')
+      setCartLoading(true)
+      setCartVersion((version) => version + 1)
+    } catch (err) {
+      setCartMessage(err.message)
+    } finally {
+      setCartUpdating(false)
     }
   }
 
@@ -112,7 +163,11 @@ function App() {
               <p>{product.description}</p>
               <p>価格: {product.price}円</p>
               <p>在庫: {product.stock}</p>
-              <button type="button" onClick={() => addToCart(product.id)}>
+              <button
+                  type="button"
+                  disabled={cartUpdating || cartLoading}
+                  onClick={() => addToCart(product.id)}
+              >
                 カートに追加
               </button>
             </li>
@@ -133,6 +188,30 @@ function App() {
               {cartItems.map((item) => (
                   <li key={item.id}>
                     {item.product.name}：{item.quantity}個
+
+                    <button
+                        type="button"
+                        disabled={cartUpdating || item.quantity <= 1}
+                        onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                    >
+                      −
+                    </button>
+
+                    <button
+                        type="button"
+                        disabled={cartUpdating}
+                        onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                    >
+                      ＋
+                    </button>
+
+                    <button
+                        type="button"
+                        disabled={cartUpdating}
+                        onClick={() => removeCartItem(item.id)}
+                    >
+                      削除
+                    </button>
                   </li>
               ))}
             </ul>
