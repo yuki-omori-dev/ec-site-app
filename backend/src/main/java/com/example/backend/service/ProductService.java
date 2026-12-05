@@ -5,6 +5,7 @@ import com.example.backend.repository.ProductRepository;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.data.domain.Sort;
 
 import java.util.List;
 
@@ -16,7 +17,7 @@ public class ProductService {
     // 商品一覧を取得する業務処理
     @Transactional(readOnly = true)
     public List<Product> getAllProducts() {
-        return productRepository.findAll();
+        return productRepository.findAll(Sort.by(Sort.Direction.ASC, "id"));
     }
 
     // 商品を新規登録する業務処理（ビジネスルールチェック付き）

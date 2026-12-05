@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 
 function App() {
   const [products, setProducts] = useState([])
+  const [productsVersion, setProductsVersion] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const userId = 1 // 確認したユーザーIDに変更する
@@ -11,6 +12,11 @@ function App() {
   const [cartError, setCartError] = useState('')
   const [cartVersion, setCartVersion] = useState(0)
   const [cartUpdating, setCartUpdating] = useState(false)
+  const [order, setOrder] = useState(null)
+  const cartTotal = cartItems.reduce(
+      (total, item) => total + item.product.price * item.quantity,
+      0,
+  )
 
   useEffect(() => {
     async function loadProducts() {
@@ -23,6 +29,7 @@ function App() {
 
         const data = await response.json()
         setProducts(data)
+        setError('')
       } catch (err) {
         setError(err.message)
       } finally {
@@ -31,7 +38,7 @@ function App() {
     }
 
     loadProducts()
-  }, [])
+  }, [productsVersion])
 
   useEffect(() => {
     let active = true
@@ -146,12 +153,41 @@ function App() {
     }
   }
 
+  async function createOrder() {
+    setCartUpdating(true)
+    setCartMessage('注文を送信しています...')
+
+    try {
+      const response = await fetch(`/api/orders?userId=${userId}`, {
+        method: 'POST',
+      })
+
+      if (!response.ok) {
+        throw new Error(`注文の応答を確認してください (${response.status})`)
+      }
+
+      const data = await response.json()
+
+      setOrder(data)
+      setCartMessage('注文が完了しました')
+      setCartLoading(true)
+      setCartVersion((version) => version + 1)
+      setProductsVersion((version) => version + 1)
+    } catch (err) {
+      setCartMessage(
+          `注文結果を確認できませんでした: ${err.message}。再送する前に注文状況を確認してください。`,
+      )
+    } finally {
+      setCartUpdating(false)
+    }
+  }
+
   if (loading) return <main><p>商品を読み込み中...</p></main>
-  if (error) return <main><p role="alert">{error}</p></main>
 
   return (
     <main>
       <h1>商品一覧</h1>
+      {error && <p role="alert">{error}</p>}
       <p role="status">{cartMessage}</p>
       {products.length === 0 ? (
         <p>商品がありません。</p>
@@ -184,10 +220,12 @@ function App() {
         ) : cartItems.length === 0 ? (
             <p>カートは空です。</p>
         ) : (
+            <>
             <ul>
               {cartItems.map((item) => (
                   <li key={item.id}>
                     {item.product.name}：{item.quantity}個
+                    <p>小計: {item.product.price * item.quantity}円</p>
 
                     <button
                         type="button"
@@ -215,8 +253,34 @@ function App() {
                   </li>
               ))}
             </ul>
+          <p>合計: {cartTotal}円</p>
+              <button
+                  type="button"
+                  disabled={cartUpdating || cartLoading || Boolean(error)}
+                  onClick={createOrder}
+              >
+                注文する
+              </button>
+    </>
         )}
       </section>
+      {order && (
+          <section>
+            <h2>注文結果</h2>
+            <p>注文番号: {order.orderId}</p>
+            <p>合計金額: {order.totalPrice}円</p>
+
+            <ul>
+              {order.items.map((item) => (
+                  <li key={item.productId}>
+                    {item.productName}：{item.quantity}個
+                    （単価: {item.priceAtPurchase}円）
+                  </li>
+              ))}
+            </ul>
+          </section>
+      )}
+
     </main>
   )
 }
