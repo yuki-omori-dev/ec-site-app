@@ -13,11 +13,19 @@ function App() {
   const [cartVersion, setCartVersion] = useState(0)
   const [cartUpdating, setCartUpdating] = useState(false)
   const [order, setOrder] = useState(null)
+  const [orderHistory, setOrderHistory] = useState([])
+  const [historyLoading, setHistoryLoading] = useState(true)
+  const [historyError, setHistoryError] = useState('')
+  const [historyVersion, setHistoryVersion] = useState(0)
+  const [selectedOrder, setSelectedOrder] = useState(null)
+  const [detailLoading, setDetailLoading] = useState(false)
+  const [detailError, setDetailError] = useState('')
   const cartTotal = cartItems.reduce(
       (total, item) => total + item.product.price * item.quantity,
       0,
   )
 
+  // 商品データを取得する
   useEffect(() => {
     async function loadProducts() {
       try {
@@ -40,6 +48,7 @@ function App() {
     loadProducts()
   }, [productsVersion])
 
+  // カートデータを取得する
   useEffect(() => {
     let active = true
 
@@ -75,6 +84,43 @@ function App() {
     }
   }, [userId, cartVersion])
 
+  // 注文履歴を取得する
+  useEffect(() => {
+    let active = true
+
+    async function loadOrderHistory() {
+      try {
+        const response = await fetch(`/api/orders?userId=${userId}`)
+
+        if (!response.ok) {
+          throw new Error(`注文履歴を取得できませんでした (${response.status})`)
+        }
+
+        const data = await response.json()
+
+        if (active) {
+          setOrderHistory(data)
+          setHistoryError('')
+        }
+      } catch (err) {
+        if (active) {
+          setHistoryError(err.message)
+        }
+      } finally {
+        if (active) {
+          setHistoryLoading(false)
+        }
+      }
+    }
+
+    loadOrderHistory()
+
+    return () => {
+      active = false
+    }
+  }, [userId, historyVersion])
+
+  // カートに商品を追加する
   async function addToCart(productId) {
     setCartUpdating(true)
     setCartMessage('カートに追加しています...')
@@ -106,6 +152,7 @@ function App() {
     }
   }
 
+  // カート内の商品の数量を変更する
   async function updateQuantity(cartItemId, quantity) {
     setCartUpdating(true)
     setCartMessage('数量を変更しています...')
@@ -153,6 +200,7 @@ function App() {
     }
   }
 
+  // 注文を作成する
   async function createOrder() {
     setCartUpdating(true)
     setCartMessage('注文を送信しています...')
@@ -173,12 +221,38 @@ function App() {
       setCartLoading(true)
       setCartVersion((version) => version + 1)
       setProductsVersion((version) => version + 1)
+      setHistoryLoading(true)
+      setHistoryVersion((version) => version + 1)
     } catch (err) {
       setCartMessage(
           `注文結果を確認できませんでした: ${err.message}。再送する前に注文状況を確認してください。`,
       )
     } finally {
       setCartUpdating(false)
+    }
+  }
+
+  // 注文詳細を取得する
+  async function loadOrderDetail(orderId) {
+    setDetailLoading(true)
+    setDetailError('')
+    setSelectedOrder(null)
+
+    try {
+      const response = await fetch(
+          `/api/orders/${orderId}?userId=${userId}`,
+      )
+
+      if (!response.ok) {
+        throw new Error(`注文詳細を取得できませんでした (${response.status})`)
+      }
+
+      const data = await response.json()
+      setSelectedOrder(data)
+    } catch (err) {
+      setDetailError(err.message)
+    } finally {
+      setDetailLoading(false)
     }
   }
 
@@ -280,6 +354,65 @@ function App() {
             </ul>
           </section>
       )}
+      <section>
+        <h2>注文履歴</h2>
+
+        <button
+            type="button"
+            disabled={historyLoading}
+            onClick={() => {
+              setHistoryLoading(true)
+              setHistoryVersion((version) => version + 1)
+            }}
+        >
+          履歴を更新
+        </button>
+
+        {historyLoading ? (
+            <p>注文履歴を読み込み中...</p>
+        ) : historyError ? (
+            <p role="alert">{historyError}</p>
+        ) : orderHistory.length === 0 ? (
+            <p>注文履歴はありません。</p>
+        ) : (
+            <ul>
+              {orderHistory.map((historyOrder) => (
+                  <li key={historyOrder.orderId}>
+                    <p>注文番号: {historyOrder.orderId}</p>
+                    <p>注文日時: {historyOrder.orderedAt}</p>
+                    <p>合計金額: {historyOrder.totalPrice}円</p>
+                    <p>状態: {historyOrder.status}</p>
+                    <button
+                        type="button"
+                        disabled={detailLoading}
+                        onClick={() => loadOrderDetail(historyOrder.orderId)}
+                    >
+                      詳細を見る
+                    </button>
+                  </li>
+              ))}
+            </ul>
+        )}
+        {detailLoading && <p>注文詳細を読み込み中...</p>}
+        {detailError && <p role="alert">{detailError}</p>}
+
+        {selectedOrder && (
+            <section>
+              <h3>注文詳細</h3>
+              <p>注文番号: {selectedOrder.orderId}</p>
+              <p>合計金額: {selectedOrder.totalPrice}円</p>
+
+              <ul>
+                {selectedOrder.items.map((item) => (
+                    <li key={item.productId}>
+                      {item.productName}：{item.quantity}個
+                      （単価: {item.priceAtPurchase}円）
+                    </li>
+                ))}
+              </ul>
+            </section>
+        )}
+      </section>
 
     </main>
   )

@@ -10,6 +10,7 @@ import com.example.backend.repository.CartItemRepository;
 import com.example.backend.repository.OrderItemRepository;
 import com.example.backend.repository.OrderRepository;
 import com.example.backend.repository.UserRepository;
+import com.example.backend.dto.OrderSummaryResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -121,6 +122,20 @@ public class OrderService {
                 order.getOrderedAt(),
                 responseItems
         );
+    }
+
+    // リポジトリから注文を取得し、mapでDTO(OrderSummaryResponse)に変換して返す
+    @Transactional(readOnly = true)
+    public List<OrderSummaryResponse> getOrdersByUserId(Long userId) {
+        return orderRepository.findByUserIdOrderByIdDesc(userId)
+                .stream()
+                .map(order -> new OrderSummaryResponse(
+                        order.getId(),
+                        order.getTotalPrice(),
+                        order.getStatus(),
+                        order.getOrderedAt()
+                ))
+                .toList();
     }
 
     @Transactional(readOnly = true)
