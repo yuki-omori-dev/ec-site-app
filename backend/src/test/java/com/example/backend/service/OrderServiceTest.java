@@ -5,6 +5,8 @@ import com.example.backend.repository.CartItemRepository;
 import com.example.backend.repository.OrderItemRepository;
 import com.example.backend.repository.OrderRepository;
 import com.example.backend.repository.UserRepository;
+import com.example.backend.entity.CartItem;
+import com.example.backend.entity.Product;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -55,5 +57,53 @@ class OrderServiceTest {
         // 注文・注文明細の保存や、カート明細の削除が行われないことを確認する
         verifyNoInteractions(orderRepository, orderItemRepository);
         verify(cartItemRepository, never()).deleteAll(anyList());
+    }
+
+    @Test
+    void 在庫が不足している場合は注文を作成しない() {
+        // Repositoryの代役とテスト対象のServiceを用意する
+        OrderRepository orderRepository = mock(OrderRepository.class);
+        OrderItemRepository orderItemRepository = mock(OrderItemRepository.class);
+        CartItemRepository cartItemRepository = mock(CartItemRepository.class);
+        UserRepository userRepository = mock(UserRepository.class);
+
+        OrderService orderService = new OrderService(
+                orderRepository,
+                orderItemRepository,
+                cartItemRepository,
+                userRepository
+        );
+
+        Long userId = 1L;
+        User user = new User();
+        user.setId(userId);
+
+        // 在庫1個の商品を、カートに2個入れている状態を用意する
+        Product product = new Product();
+        product.setId(10L);
+        product.setName("テスト商品");
+        product.setPrice(500);
+        product.setStock(1);
+
+        CartItem cartItem = new CartItem();
+        cartItem.setUser(user);
+        cartItem.setProduct(product);
+        cartItem.setQuantity(2);
+
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(cartItemRepository.findByUserId(userId)).thenReturn(List.of(cartItem));
+
+        // 在庫不足のエラーが発生することを確認する
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> orderService.createOrder(userId)
+        );
+
+        assertEquals("在庫が不足しています。商品ID: 10", exception.getMessage());
+
+        // 注文保存・カート削除が行われず、在庫も変わらないことを確認する
+        verifyNoInteractions(orderRepository, orderItemRepository);
+        verify(cartItemRepository, never()).deleteAll(anyList());
+        assertEquals(1, product.getStock());
     }
 }
