@@ -53,4 +53,23 @@ class OrderControllerTest {
         verify(orderService).getOrdersByUserId(userId);
     }
 
+    @Test
+    void ユーザーIDがない場合は注文履歴を取得できない() throws Exception {
+        // userIdを指定せずにリクエストする
+        mockMvc.perform(get("/api/orders"))
+                .andExpect(status().isBadRequest());
+
+        // Serviceが呼ばれていないことを確認する
+        verifyNoInteractions(orderService);
+    }
+
+    @Test
+    void ユーザーIDが数値でない場合は注文履歴を取得できない() throws Exception {
+        // userIdに数値ではない文字列を指定する
+        mockMvc.perform(get("/api/orders").param("userId", "abc"))
+                .andExpect(status().isBadRequest());
+
+        // Serviceが呼ばれていないことを確認する
+        verifyNoInteractions(orderService);
+    }
 }
