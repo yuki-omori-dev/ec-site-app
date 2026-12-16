@@ -104,4 +104,22 @@ class OrderControllerTest {
 
         verify(orderService).createOrder(userId);
     }
+
+    @Test
+    void ユーザーIDがない場合は注文を作成できない() throws Exception {
+        // userIdを指定せずにPOSTリクエストを送る
+        mockMvc.perform(post("/api/orders"))
+                .andExpect(status().isBadRequest());
+
+        // Serviceが呼ばれていないことを確認する
+        verifyNoInteractions(orderService);
+    }
+
+    @Test
+    void ユーザーIDが数値でない場合は注文を作成できない() throws Exception {
+        mockMvc.perform(post("/api/orders").param("userId", "abc"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(orderService);
+    }
 }
