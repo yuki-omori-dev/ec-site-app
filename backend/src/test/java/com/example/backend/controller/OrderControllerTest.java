@@ -122,4 +122,35 @@ class OrderControllerTest {
 
         verifyNoInteractions(orderService);
     }
+
+    @Test
+    void 指定した注文の詳細を取得する() throws Exception {
+        Long orderId = 10L;
+        Long userId = 1L;
+
+        OrderResponse order = new OrderResponse(
+                orderId,
+                3000,
+                "COMPLETED",
+                LocalDateTime.of(2026, 1, 1, 12, 0),
+                List.of(new OrderResponse.Item(
+                        100L,
+                        "テスト商品",
+                        1500,
+                        2
+                ))
+        );
+
+        when(orderService.getOrderDetail(orderId, userId)).thenReturn(order);
+
+        mockMvc.perform(get("/api/orders/{orderId}", orderId)
+                        .param("userId", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.orderId").value(10))
+                .andExpect(jsonPath("$.totalPrice").value(3000))
+                .andExpect(jsonPath("$.items[0].productName").value("テスト商品"))
+                .andExpect(jsonPath("$.items[0].quantity").value(2));
+
+        verify(orderService).getOrderDetail(orderId, userId);
+    }
 }
