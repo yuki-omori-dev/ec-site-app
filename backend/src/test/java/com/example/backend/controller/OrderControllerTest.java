@@ -153,4 +153,21 @@ class OrderControllerTest {
 
         verify(orderService).getOrderDetail(orderId, userId);
     }
+
+    @Test
+    void ユーザーIDがない場合は注文詳細を取得できない() throws Exception {
+        mockMvc.perform(get("/api/orders/{orderId}", 10L))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(orderService);
+    }
+
+    @Test
+    void ユーザーIDが数値でない場合は注文詳細を取得できない() throws Exception {
+        mockMvc.perform(get("/api/orders/{orderId}", 10L)
+                        .param("userId", "abc"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(orderService);
+    }
 }
